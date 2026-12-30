@@ -114,21 +114,59 @@
     w.document.close();
   };
 
-  // "Comunicar problema com esta marca": janela com o tipo de problema; no fim abre o email do utilizador ja
-  // preenchido (sem destinatario por defeito). Para fixar um destinatario, preencher CONTACTO_PROBLEMA (ex.: 'geral@exemplo.pt').
-  const CONTACTO_PROBLEMA = '';
+  // "Comunicar problema com esta marca": janela com o tipo de problema. Ao reportar, o envio corre em segundo plano
+  // para o servico em REPORTAR_URL (servico_reportar\worker.js), que guarda e envia o email. Os enderecos de email
+  // estao so no servico. Sem rede, o reporte fica guardado no aparelho e segue quando houver ligacao.
+  const REPORTAR_URL = window.REPORTAR_URL || '';
   const PROBLEMAS = ['Marca danificada', 'Marca destruída', 'Outro'];
-  let dlg = null, marcaDlg = null;
+  const FILA = 'reportes-pendentes';
+  let dlg = null, marcaDlg = null, aEnviar = null;
 
-  function textoProblema(p, tipo, descr){
-    return [
-      'Marca: ' + p.nome + (p.antigo ? ' (nome anterior: ' + p.antigo + ')' : ''),
-      'Problema: ' + tipo + (descr ? ' – ' + descr : ''),
-      'Troço: ' + SECAO.titulo,
-      'Coordenadas (WGS84): ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6),
-      'Localização: https://www.google.com/maps?q=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6),
-      'Data da comunicação: ' + new Date().toLocaleDateString('pt-PT')
-    ].join('\n');
+  const lerFila = () => { try { return JSON.parse(localStorage.getItem(FILA)) || []; } catch(e){ return []; } };
+  const gravarFila = f => { try { localStorage.setItem(FILA, JSON.stringify(f)); return true; } catch(e){ return false; } };
+
+  function aviso(txt){
+    let el = document.getElementById('probAviso');
+    if(!el){ el = document.createElement('div'); el.id = 'probAviso'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = txt; el.classList.add('ver');
+    clearTimeout(aviso.t); aviso.t = setTimeout(() => el.classList.remove('ver'), 5000);
+  }
+
+  // 'ok' = recebido; 'recusado' = o servico nao aceita (nao vale a pena repetir); 'falhou' = tentar mais tarde
+  async function enviarUm(rep){
+    if(!REPORTAR_URL) return 'falhou';
+    try {
+      const r = await fetch(REPORTAR_URL, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify(rep), signal:AbortSignal.timeout(15000) });
+      return r.ok ? 'ok' : (r.status === 400 || r.status === 413 ? 'recusado' : 'falhou');
+    } catch(e){ return 'falhou'; }
+  }
+  // Envia o que estiver pendente, um de cada vez; devolve o resultado por id
+  function despachar(){
+    if(aEnviar) return aEnviar.then(despachar);
+    aEnviar = (async () => {
+      const res = {};
+      for(const rep of lerFila()){
+        res[rep.id] = await enviarUm(rep);
+        if(res[rep.id] !== 'falhou') gravarFila(lerFila().filter(x => x.id !== rep.id));
+      }
+      return res;
+    })().finally(() => { aEnviar = null; });
+    return aEnviar;
+  }
+  window.addEventListener('online', () => { if(lerFila().length) despachar(); });
+  if(lerFila().length) setTimeout(despachar, 3000);
+
+  async function reportar(p, tipo, descr){
+    // Sem servico configurado: demonstracao. Nada e enviado nem guardado.
+    if(!REPORTAR_URL){ aviso('Demonstração: o envio ainda não está ativo.'); return; }
+    const rep = { id:crypto.randomUUID(), marca:p.nome, antigo:p.antigo || '', troco:SECAO.titulo, tipo, descr,
+      lat:+p.lat.toFixed(6), lon:+p.lon.toFixed(6), data:new Date().toISOString() };
+    const guardado = gravarFila(lerFila().concat(rep));
+    const r = guardado ? (await despachar())[rep.id] : await enviarUm(rep);
+    aviso(r === 'ok' ? 'Problema reportado. Obrigado.' :
+      r === 'recusado' || !guardado ? 'Não foi possível reportar. Tente novamente.' :
+      'Sem ligação. O problema fica guardado e é reportado automaticamente.');
   }
 
   function criarDialogo(){
@@ -149,7 +187,8 @@
       '.prob .bts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}' +
       '.prob button{font:600 13.5px inherit;font-family:inherit;min-height:42px;padding:0 15px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}' +
       '.prob button.ok{background:#D9A115;border-color:#D9A115;color:#2b1e00}.prob button:disabled{opacity:.45;cursor:default}' +
-      '.prob .est{font-size:12px;color:var(--ink-soft);margin:0}.prob .est:empty{display:none}';
+      '#probAviso{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:6000;max-width:calc(100vw - 32px);background:#22252A;color:#fff;font-size:13.5px;font-weight:500;line-height:1.35;padding:11px 16px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}' +
+      '#probAviso.ver{opacity:1;transform:translate(-50%,0)}@media (prefers-reduced-motion:reduce){#probAviso{transition:none}}';
     document.head.appendChild(st);
     dlg = document.createElement('dialog');
     dlg.className = 'prob';
@@ -157,18 +196,16 @@
     dlg.innerHTML = '<form><h3 id="probTit">Comunicar problema</h3><div class="pm"></div>' +
       '<fieldset aria-label="Tipo de problema">' + PROBLEMAS.map(t => '<label class="op"><input type="radio" name="prob" value="' + t + '">' + t + '</label>').join('') + '</fieldset>' +
       '<label class="descr" hidden>Breve descrição<textarea maxlength="300" placeholder="O que se passa com a marca?"></textarea><span class="conta"></span></label>' +
-      '<p class="est" role="status"></p>' +
-      '<div class="bts"><button type="button" class="fechar">Cancelar</button><button type="button" class="copiar">Copiar texto</button><button type="submit" class="ok">Abrir email</button></div></form>';
+      '<div class="bts"><button type="button" class="fechar">Cancelar</button><button type="submit" class="ok">Reportar</button></div></form>';
     document.body.appendChild(dlg);
-    const q = s => dlg.querySelector(s), txt = q('textarea'), est = q('.est');
+    const q = s => dlg.querySelector(s), txt = q('textarea');
     const tipo = () => (q('input[name=prob]:checked') || {}).value || '';
     const outro = () => tipo() === 'Outro';
     const descr = () => outro() ? txt.value.trim().replace(/\s*\n\s*/g, ' ') : '';
     const estado = () => {
       q('.descr').hidden = !outro();
       q('.conta').textContent = txt.value.length + ' / 300';
-      q('.ok').disabled = q('.copiar').disabled = !tipo() || (outro() && !descr());
-      est.textContent = '';
+      q('.ok').disabled = !tipo() || (outro() && !descr());
     };
     dlg.repor = () => { q('form').reset(); q('.pm').textContent = marcaDlg.nome + (marcaDlg.desig ? ' · ' + marcaDlg.desig : ''); estado(); };
     q('fieldset').addEventListener('change', () => { estado(); if(outro()) txt.focus(); });
@@ -176,21 +213,13 @@
     q('.fechar').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
     dlg.addEventListener('keydown', e => e.stopPropagation());   // as teclas nao mexem no mapa por tras
-    q('.copiar').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(textoProblema(marcaDlg, tipo(), descr())); est.textContent = 'Texto copiado. Pode colá-lo numa mensagem.'; }
-      catch(e){ est.textContent = 'Não foi possível copiar neste navegador.'; }
-    });
     q('form').addEventListener('submit', e => {
       e.preventDefault();
       if(q('.ok').disabled) return;
-      const url = 'mailto:' + encodeURIComponent(CONTACTO_PROBLEMA).replace('%40', '@') +
-        '?subject=' + encodeURIComponent('Marca ' + marcaDlg.nome + ' – ' + (outro() ? 'comunicação de problema' : tipo().toLowerCase())) +
-        '&body=' + encodeURIComponent(textoProblema(marcaDlg, tipo(), descr()).replace(/\n/g, '\r\n'));
       dlg.close();
-      window.abrirEmailProblema(url);
+      reportar(marcaDlg, tipo(), descr());
     });
   }
-  window.abrirEmailProblema = url => { location.href = url; };
 
   window.comunicarProblema = function(nome){
     const p = POINTS.find(q => q.n === nome);
