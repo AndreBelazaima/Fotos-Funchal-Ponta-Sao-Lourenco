@@ -47,7 +47,7 @@
       : '<div class="semfoto">Sem fotografia disponível</div>';
     return '<section class="ficha">' +
       '<header><div class="brand">GEOIDE<small>GEOSYSTEMS, SA</small></div>' +
-        '<div class="tr"><b>Ficha de marca</b><br>' + esc(SECAO.titulo) + '</div></header>' +
+        '<div class="ent"><div class="tr"><b>Ficha de marca</b><br>' + esc(SECAO.titulo) + '</div><img src="' + esc(new URL('drote-logo.png', location.href).href) + '" alt="DROTE"></div></header>' +
       '<div class="head"><h1>' + esc(p.nome) + '</h1><div class="tags"><span class="tag">' + esc(cat) + '</span>' +
         (pk ? '<span class="tag claro">PK ' + pk + '</span>' : '') + '</div></div>' +
       (p.desig ? '<div class="desig">' + esc(p.desig) + (p.antigo ? ' · Nome anterior: <b>' + esc(p.antigo) + '</b>' : '') + '</div>' : '') +
@@ -73,6 +73,7 @@
     'body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#1d1d1b;font-size:10pt;line-height:1.35}' +
     '.ficha{width:210mm;height:296.5mm;padding:12mm 15mm 0;position:relative;page-break-after:always;overflow:hidden}.ficha:last-child{page-break-after:auto}' +
     'header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.4px solid #E5AC14;padding-bottom:5px}' +
+    '.ent{display:flex;align-items:flex-end;gap:4mm}.ent img{height:13mm;width:auto;display:block}' +
     '.brand{font-weight:800;letter-spacing:.16em;font-size:12pt}.brand small{display:block;color:#8E8F90;font-weight:600;letter-spacing:.22em;font-size:6.6pt;margin-top:1px}' +
     '.tr{font-size:8.2pt;color:#666;text-align:right;line-height:1.4}.tr b{color:#1d1d1b;font-size:9pt;letter-spacing:.04em;text-transform:uppercase}' +
     '.head{display:flex;align-items:center;justify-content:space-between;margin:7mm 0 5mm}' +
