@@ -1,7 +1,7 @@
 /* Ficha (monografia) de marca em A4, pronta a imprimir ou guardar em PDF.
    Abre numa janela nova: uma ficha por ponto, com fotografia, dados, mapas de localizacao e marcas adjacentes. */
 (function(){
-  const CAT_LABEL = { estaca:'Marca', test:'Testemunha', no:'Marco NP', aux:'Ponto auxiliar', sing:'Vértice / estação' };
+  const CAT_LABEL = { estaca:'Marca', test:'Testemunha', no:'Marco NP', sing:'Vértice / estação' };
   const nf = (v, d) => v.toLocaleString('pt-PT', { minimumFractionDigits:d, maximumFractionDigits:d });
   const sgn = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

@@ -38,7 +38,6 @@
     --cat-estaca:#D9A115;
     --cat-test:#3B7A8C;
     --cat-no:#C1471D;
-    --cat-aux:#8A8478;
     --cat-sing:#4B7F52;
   }
   *{box-sizing:border-box;}
@@ -877,13 +876,11 @@ const CATS = {
   estaca: {label:'Marcas', color:'#D9A115'},
   test:   {label:'Testemunha',            color:'#3B7A8C'},
   no:     {label:'Marco NP',              color:'#C1471D'},
-  aux:    {label:'Ponto auxiliar',        color:'#8A8478'},
   sing:   {label:'Derivações',            color:'#4B7F52'}
 };
 
 function categorize(name){
   if(/^IH BH/i.test(name)) return 'estaca';   // marca de referencia do inicio do tracado
-  if(/^AUX\d+$/i.test(name)) return 'aux';
   if(/^NP\d+$/i.test(name)) return 'no';
   if(/^T\d+$/i.test(name)) return 'test';
   if(/^\d+(\+\d{3})?[A-Z]?$/i.test(name)) return 'estaca';   // inclui 27200A (02-05-003A)
