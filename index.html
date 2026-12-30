@@ -884,10 +884,9 @@ const CATS = {
 function categorize(name){
   if(/^IH BH/i.test(name)) return 'estaca';   // marca de referencia do inicio do tracado
   if(/^AUX\d+$/i.test(name)) return 'aux';
-  if(/^\d+[A-Z]$/i.test(name)) return 'aux';
   if(/^NP\d+$/i.test(name)) return 'no';
   if(/^T\d+$/i.test(name)) return 'test';
-  if(/^\d+(\+\d{3})?$/.test(name)) return 'estaca';
+  if(/^\d+(\+\d{3})?[A-Z]?$/i.test(name)) return 'estaca';   // inclui 27200A (02-05-003A)
   return 'sing';
 }
 
@@ -1229,7 +1228,7 @@ document.getElementById('ls15Toggle').addEventListener('change', e => {
 // Leaflet.markercluster, que por si so pode destacar um ponto isolado num zoom
 // intermedio e dar a sensacao de nomes diferentes entre, por ex., escala 3km e 1km).
 function chainageOf(name){
-  const m = name.match(/^(\d+)(?:\+(\d{3}))?$/);
+  const m = name.match(/^(\d+)(?:\+(\d{3}))?[A-Z]?$/i);
   if(!m) return null;
   return m[2] !== undefined ? parseInt(m[1],10)*1000 + parseInt(m[2],10) : parseInt(m[1],10);
 }
