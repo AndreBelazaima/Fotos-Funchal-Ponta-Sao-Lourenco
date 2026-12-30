@@ -136,8 +136,8 @@
   async function enviarUm(rep){
     if(!REPORTAR_URL) return 'falhou';
     try {
-      const r = await fetch(REPORTAR_URL, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
-        body:JSON.stringify(rep), signal:AbortSignal.timeout(15000) });
+      const r = await fetch(REPORTAR_URL, { method:'POST', keepalive:!rep.foto, headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify(rep), signal:AbortSignal.timeout(rep.foto ? 60000 : 15000) });
       return r.ok ? 'ok' : (r.status === 400 || r.status === 413 ? 'recusado' : 'falhou');
     } catch(e){ return 'falhou'; }
   }
@@ -157,11 +157,26 @@
   window.addEventListener('online', () => { if(lerFila().length) despachar(); });
   if(lerFila().length) setTimeout(despachar, 3000);
 
-  async function reportar(p, tipo, descr){
+  // Reduz a fotografia no aparelho (lado maior 1280 px, JPEG); ao redesenhar perdem-se tambem os dados EXIF
+  async function reduzirFoto(file){
+    const url = URL.createObjectURL(file);
+    try {
+      const im = new Image(); im.src = url; await im.decode();
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      const r = c.toDataURL('image/jpeg', .78);
+      if(!r.startsWith('data:image/jpeg')) throw new Error('jpeg');
+      return r;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function reportar(p, tipo, descr, foto){
     // Sem servico configurado: demonstracao. Nada e enviado nem guardado.
     if(!REPORTAR_URL){ aviso('Demonstração: o envio ainda não está ativo.'); return; }
     const rep = { id:crypto.randomUUID(), marca:p.nome, antigo:p.antigo || '', troco:SECAO.titulo, tipo, descr,
       lat:+p.lat.toFixed(6), lon:+p.lon.toFixed(6), data:new Date().toISOString() };
+    if(foto) rep.foto = foto;
     const guardado = gravarFila(lerFila().concat(rep));
     const r = guardado ? (await despachar())[rep.id] : await enviarUm(rep);
     aviso(r === 'ok' ? 'Problema reportado. Obrigado.' :
@@ -184,6 +199,10 @@
       '.prob textarea{font:400 16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:9px;padding:9px 11px;min-height:84px;resize:vertical;width:100%}' +
       '.prob textarea:focus-visible,.prob button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}' +
       '.prob .conta{font-weight:400;color:var(--ink-soft);font-size:11.5px;text-align:right}' +
+      '.prob .foto{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:1px dashed var(--line-strong);border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink-soft)}.prob .foto svg{width:19px;height:19px}' +
+      '.prob .foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.prob .foto:focus-within{outline:2px solid var(--gold);outline-offset:1px}.prob .foto[hidden],.prob .fotov[hidden]{display:none}' +
+      '.prob .fotov{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--ink-soft)}.prob .fotov img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line-strong)}.prob .fotov button{margin-left:auto;min-height:38px}' +
+      '.prob .erro{margin:0;font-size:12.5px;color:#C1471D}.prob .erro:empty{display:none}' +
       '.prob .bts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}' +
       '.prob button{font:600 13.5px inherit;font-family:inherit;min-height:42px;padding:0 15px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}' +
       '.prob button.ok{background:#D9A115;border-color:#D9A115;color:#2b1e00}.prob button:disabled{opacity:.45;cursor:default}' +
@@ -196,18 +215,34 @@
     dlg.innerHTML = '<form><h3 id="probTit">Comunicar problema</h3><div class="pm"></div>' +
       '<fieldset aria-label="Tipo de problema">' + PROBLEMAS.map(t => '<label class="op"><input type="radio" name="prob" value="' + t + '">' + t + '</label>').join('') + '</fieldset>' +
       '<label class="descr" hidden>Breve descrição<textarea maxlength="300" placeholder="O que se passa com a marca?"></textarea><span class="conta"></span></label>' +
+      '<label class="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Juntar fotografia (opcional)</span><input type="file" accept="image/*"></label>' +
+      '<div class="fotov" hidden><img alt="Fotografia a enviar"><span>Fotografia junta</span><button type="button">Retirar</button></div><p class="erro" role="alert"></p>' +
       '<div class="bts"><button type="button" class="fechar">Cancelar</button><button type="submit" class="ok">Reportar</button></div></form>';
     document.body.appendChild(dlg);
-    const q = s => dlg.querySelector(s), txt = q('textarea');
+    const q = s => dlg.querySelector(s), txt = q('textarea'), fi = q('input[type=file]');
+    let foto = '', pedido = 0;   // pedido: ignora uma foto que acabe de ser tratada depois de fechar ou trocar
     const tipo = () => (q('input[name=prob]:checked') || {}).value || '';
     const outro = () => tipo() === 'Outro';
     const descr = () => outro() ? txt.value.trim().replace(/\s*\n\s*/g, ' ') : '';
     const estado = () => {
       q('.descr').hidden = !outro();
       q('.conta').textContent = txt.value.length + ' / 300';
-      q('.ok').disabled = !tipo() || (outro() && !descr());
+      q('.ok').disabled = !tipo() || (outro() && !descr()) || q('.foto').classList.contains('ocupado');
     };
-    dlg.repor = () => { q('form').reset(); q('.pm').textContent = marcaDlg.nome + (marcaDlg.desig ? ' · ' + marcaDlg.desig : ''); estado(); };
+    const porFoto = f => { foto = f; fi.value = ''; q('.foto').hidden = !!f; q('.fotov').hidden = !f; if(f) q('.fotov img').src = f; else q('.fotov img').removeAttribute('src'); };
+    const ocupado = v => { q('.foto').classList.toggle('ocupado', v); q('.foto span').textContent = v ? 'A preparar a fotografia…' : 'Juntar fotografia (opcional)'; estado(); };
+    fi.addEventListener('change', async () => {
+      const f = fi.files[0], n = ++pedido;
+      if(!f) return;
+      q('.erro').textContent = ''; ocupado(true);
+      let r = '';
+      try { r = await reduzirFoto(f); } catch(e){}
+      if(n !== pedido) return;
+      ocupado(false); porFoto(r);
+      if(!r) q('.erro').textContent = 'Não foi possível ler esta fotografia. Experimente outra.';
+    });
+    q('.fotov button').addEventListener('click', () => { porFoto(''); fi.focus(); });
+    dlg.repor = () => { q('form').reset(); pedido++; q('.erro').textContent = ''; porFoto(''); ocupado(false); q('.pm').textContent = marcaDlg.nome + (marcaDlg.desig ? ' · ' + marcaDlg.desig : ''); estado(); };
     q('fieldset').addEventListener('change', () => { estado(); if(outro()) txt.focus(); });
     txt.addEventListener('input', estado);
     q('.fechar').addEventListener('click', () => dlg.close());
@@ -217,7 +252,7 @@
       e.preventDefault();
       if(q('.ok').disabled) return;
       dlg.close();
-      reportar(marcaDlg, tipo(), descr());
+      reportar(marcaDlg, tipo(), descr(), foto);
     });
   }
 
