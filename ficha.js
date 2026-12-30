@@ -114,27 +114,91 @@
     w.document.close();
   };
 
-  // "Comunicar problema com esta marca": abre o email do utilizador ja preenchido (sem destinatario por defeito).
-  // Para fixar um destinatario, preencher CONTACTO_PROBLEMA (ex.: 'geral@exemplo.pt').
+  // "Comunicar problema com esta marca": janela com o tipo de problema; no fim abre o email do utilizador ja
+  // preenchido (sem destinatario por defeito). Para fixar um destinatario, preencher CONTACTO_PROBLEMA (ex.: 'geral@exemplo.pt').
   const CONTACTO_PROBLEMA = '';
+  const PROBLEMAS = ['Marca danificada', 'Marca destruída', 'Outro'];
+  let dlg = null, marcaDlg = null;
+
+  function textoProblema(p, tipo, descr){
+    return [
+      'Marca: ' + p.nome + (p.antigo ? ' (nome anterior: ' + p.antigo + ')' : ''),
+      'Problema: ' + tipo + (descr ? ' – ' + descr : ''),
+      'Troço: ' + SECAO.titulo,
+      'Coordenadas (WGS84): ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6),
+      'Localização: https://www.google.com/maps?q=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6),
+      'Data da comunicação: ' + new Date().toLocaleDateString('pt-PT')
+    ].join('\n');
+  }
+
+  function criarDialogo(){
+    const st = document.createElement('style');
+    st.textContent =
+      '.prob{border:none;border-radius:14px;padding:0;width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-family:inherit}' +
+      '.prob::backdrop{background:rgba(14,15,17,.6)}' +
+      '.prob form{padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;margin:0}' +
+      '.prob h3{font-size:16px}.prob .pm{font-size:12.5px;color:var(--ink-soft);margin:-6px 0 4px}' +
+      '.prob fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}' +
+      '.prob .op{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 13px;border:1px solid var(--line-strong);border-radius:9px;cursor:pointer;font-size:14px;font-weight:500}' +
+      '.prob .op:has(input:checked){border-color:var(--gold);background:var(--gold-tint)}' +
+      '.prob input[type=radio]{accent-color:var(--gold);width:17px;height:17px;margin:0;flex:0 0 auto}' +
+      '.prob .descr{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600}.prob .descr[hidden]{display:none}' +
+      '.prob textarea{font:400 16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:9px;padding:9px 11px;min-height:84px;resize:vertical;width:100%}' +
+      '.prob textarea:focus-visible,.prob button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}' +
+      '.prob .conta{font-weight:400;color:var(--ink-soft);font-size:11.5px;text-align:right}' +
+      '.prob .bts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}' +
+      '.prob button{font:600 13.5px inherit;font-family:inherit;min-height:42px;padding:0 15px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}' +
+      '.prob button.ok{background:#D9A115;border-color:#D9A115;color:#2b1e00}.prob button:disabled{opacity:.45;cursor:default}' +
+      '.prob .est{font-size:12px;color:var(--ink-soft);margin:0}.prob .est:empty{display:none}';
+    document.head.appendChild(st);
+    dlg = document.createElement('dialog');
+    dlg.className = 'prob';
+    dlg.setAttribute('aria-labelledby', 'probTit');
+    dlg.innerHTML = '<form><h3 id="probTit">Comunicar problema</h3><div class="pm"></div>' +
+      '<fieldset aria-label="Tipo de problema">' + PROBLEMAS.map(t => '<label class="op"><input type="radio" name="prob" value="' + t + '">' + t + '</label>').join('') + '</fieldset>' +
+      '<label class="descr" hidden>Breve descrição<textarea maxlength="300" placeholder="O que se passa com a marca?"></textarea><span class="conta"></span></label>' +
+      '<p class="est" role="status"></p>' +
+      '<div class="bts"><button type="button" class="fechar">Cancelar</button><button type="button" class="copiar">Copiar texto</button><button type="submit" class="ok">Abrir email</button></div></form>';
+    document.body.appendChild(dlg);
+    const q = s => dlg.querySelector(s), txt = q('textarea'), est = q('.est');
+    const tipo = () => (q('input[name=prob]:checked') || {}).value || '';
+    const outro = () => tipo() === 'Outro';
+    const descr = () => outro() ? txt.value.trim().replace(/\s*\n\s*/g, ' ') : '';
+    const estado = () => {
+      q('.descr').hidden = !outro();
+      q('.conta').textContent = txt.value.length + ' / 300';
+      q('.ok').disabled = q('.copiar').disabled = !tipo() || (outro() && !descr());
+      est.textContent = '';
+    };
+    dlg.repor = () => { q('form').reset(); q('.pm').textContent = marcaDlg.nome + (marcaDlg.desig ? ' · ' + marcaDlg.desig : ''); estado(); };
+    q('fieldset').addEventListener('change', () => { estado(); if(outro()) txt.focus(); });
+    txt.addEventListener('input', estado);
+    q('.fechar').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', e => e.stopPropagation());   // as teclas nao mexem no mapa por tras
+    q('.copiar').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(textoProblema(marcaDlg, tipo(), descr())); est.textContent = 'Texto copiado. Pode colá-lo numa mensagem.'; }
+      catch(e){ est.textContent = 'Não foi possível copiar neste navegador.'; }
+    });
+    q('form').addEventListener('submit', e => {
+      e.preventDefault();
+      if(q('.ok').disabled) return;
+      const url = 'mailto:' + encodeURIComponent(CONTACTO_PROBLEMA).replace('%40', '@') +
+        '?subject=' + encodeURIComponent('Marca ' + marcaDlg.nome + ' – ' + (outro() ? 'comunicação de problema' : tipo().toLowerCase())) +
+        '&body=' + encodeURIComponent(textoProblema(marcaDlg, tipo(), descr()).replace(/\n/g, '\r\n'));
+      dlg.close();
+      window.abrirEmailProblema(url);
+    });
+  }
+  window.abrirEmailProblema = url => { location.href = url; };
+
   window.comunicarProblema = function(nome){
     const p = POINTS.find(q => q.n === nome);
     if(!p) return;
-    const base = location.origin + location.pathname + location.search;
-    const corpo = [
-      'Marca: ' + p.nome + (p.antigo ? ' (nome anterior: ' + p.antigo + ')' : ''),
-      'Troço: ' + SECAO.titulo,
-      'Coordenadas (WGS84): ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6),
-      'Mapa: ' + base,
-      '',
-      'O que se passa (marca danificada, removida, inacessível, outra):',
-      '',
-      '',
-      'Data da observação:',
-      'Contacto:'
-    ].join('\n');
-    location.href = 'mailto:' + encodeURIComponent(CONTACTO_PROBLEMA).replace('%40', '@') +
-      '?subject=' + encodeURIComponent('Marca ' + p.nome + ' – comunicação de problema') + '&body=' + encodeURIComponent(corpo);
+    if(!dlg) criarDialogo();
+    marcaDlg = p;
+    dlg.repor();
+    dlg.showModal();
   };
 
   // Fichas de todos os pontos visiveis na lista (respeita os filtros), pela ordem do perfil (Funchal -> fim)

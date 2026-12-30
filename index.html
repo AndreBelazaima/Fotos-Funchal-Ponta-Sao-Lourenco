@@ -89,6 +89,8 @@
   .troco-switch a:hover{color:var(--ink);}
   .troco-switch a.active{background:var(--gold); color:#4A3300;}
   @media (max-width:600px){ .topbar .proj-title, .topbar .divider-v{display:none;} }
+  /* telemovel: os botoes deslizam dentro da barra, em vez de alargarem a pagina toda */
+  @media (max-width:860px){ .topbar{overflow-x:auto; overflow-y:hidden; scrollbar-width:none;} .topbar::-webkit-scrollbar{display:none;} .topbar > *{flex-shrink:0;} .topbar .proj-title{flex-shrink:1;} }
   @media (max-width:860px){ .troco-switch{margin-left:6px;} .troco-switch a{padding:6px 8px; font-size:11.5px;} }
   .topbar-stats{
     margin-left:auto;
@@ -517,6 +519,11 @@
   .geoide-popup .popup-nav a:hover{border-color:var(--gold);}
   .geoide-popup .popup-sub{display:block; text-align:center; margin:-6px 16px 12px; font-size:11px; color:var(--ink-soft); text-decoration:underline; text-underline-offset:2px;}
   .geoide-popup .popup-sub:hover{color:var(--ink);}
+  /* telemovel: ficha rapida cabe no mapa (desliza por dentro) e os botoes do mapa saem da frente enquanto esta aberta */
+  @media (max-width:860px){
+    .leaflet-popup-content{max-height:var(--pop-h, 60vh); overflow-y:auto; overscroll-behavior:contain; border-radius:14px;}
+    body.ficha-aberta :is(.basemap-switch, .layers-btn, .map-toggles, .locate-fab, .visible-badge, .live-team-banner, .leaflet-top, .qr-fab){visibility:hidden;}
+  }
 
   /* ---------- Photo lightbox ---------- */
   .lightbox-overlay{
@@ -1064,6 +1071,12 @@ function popupHtml(p){
       <a class="popup-sub" href="javascript:void(0)" onclick="comunicarProblema('${p.n}')">Comunicar problema com esta marca</a>
     </div>`;
 }
+
+// Altura util da ficha rapida no telemovel (ver .ficha-aberta no CSS)
+const medirFicha = () => document.documentElement.style.setProperty('--pop-h', Math.max(180, map.getSize().y - 70) + 'px');
+medirFicha(); map.on('resize', medirFicha);
+map.on('popupopen', () => document.body.classList.add('ficha-aberta'));
+map.on('popupclose', () => document.body.classList.remove('ficha-aberta'));
 
 POINTS.forEach(p => {
   const marker = L.marker([p.lat, p.lon], { icon: makeIcon(p, false) });
