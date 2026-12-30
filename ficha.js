@@ -174,7 +174,7 @@
   async function reportar(p, tipo, descr, foto){
     // Sem servico configurado: demonstracao. Nada e enviado nem guardado.
     if(!REPORTAR_URL){ aviso('Demonstração: o envio ainda não está ativo.'); return; }
-    const rep = { id:crypto.randomUUID(), marca:p.nome, antigo:p.antigo || '', troco:SECAO.titulo, tipo, descr,
+    const rep = { id:crypto.randomUUID(), marca:p.nome, troco:SECAO.titulo, tipo, descr,
       lat:+p.lat.toFixed(6), lon:+p.lon.toFixed(6), data:new Date().toISOString() };
     if(foto) rep.foto = foto;
     const guardado = gravarFila(lerFila().concat(rep));
