@@ -66,7 +66,7 @@
     const longe = lista[0].d > 5000;
     const linhas = lista.map(({ p, d, b }) => {
       const c = (typeof CATS !== 'undefined' && CATS[p.cat]) || { color:'#888', label:'' };
-      return '<div class="lin"><i class="dot" style="background:' + c.color + '"></i><div><span class="nome">' + esc(p.n) + '</span><span class="tipo">' + esc(c.label) + '</span></div>' +
+      return '<div class="lin"><i class="dot" style="background:' + c.color + '"></i><div><span class="nome">' + esc(p.nome) + '</span><span class="tipo">' + esc(c.label) + '</span></div>' +
         '<div class="d">' + fmtDist(d) + ' · ' + cardeal(b) + '</div><div class="acc">' +
         '<button data-ver="' + esc(p.n) + '">Ver</button>' +
         '<a href="https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon + '&travelmode=walking" target="_blank" rel="noopener">Google Maps</a>' +

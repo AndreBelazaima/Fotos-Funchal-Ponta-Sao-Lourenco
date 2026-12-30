@@ -652,7 +652,7 @@
       <div class="sidebar-section">
         <div class="search-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="search" type="text" placeholder="Procurar por nome (ex: T12, NP03, 24000)&hellip;" autocomplete="off">
+          <input id="search" type="text" placeholder="Procurar por nome (novo ou antigo: 01-03-001, NP03, T12)&hellip;" autocomplete="off">
         </div>
         <div class="view-toggle">
           <button id="viewAll" class="active">Todos os pontos</button>
@@ -866,6 +866,7 @@ const SECAO = SECOES[new URLSearchParams(location.search).get('t')] || SECOES[tr
 document.write('<script src="' + SECAO.mapdata + '"><\/script>');
 if(SECAO.derivacoes) document.write('<script src="' + SECAO.derivacoes + '"><\/script>');
 </script>
+<script src="nomes.js"></script>
 <script src="qrcode-generator.js"></script>
 <script>
 const CATS = {
@@ -1034,7 +1035,7 @@ function makeIcon(p, selected){
 function popupHtml(p){
   const cat = CATS[p.cat];
   const img = p.hasImg
-    ? `<a href="javascript:void(0)" onclick="openLightbox('${p.n}')"><img class="popup-img" src="${p.img}" loading="lazy" alt="Fotografia do ponto ${p.n}"></a>`
+    ? `<a href="javascript:void(0)" onclick="openLightbox('${p.n}')"><img class="popup-img" src="${p.img}" loading="lazy" alt="Fotografia do ponto ${p.nome}"></a>`
     : `<div class="popup-noimg">Sem fotografia disponível</div>`;
   const utm = (p.mE!=null && p.pN!=null)
     ? `${p.mE.toFixed(2)} E / ${p.pN.toFixed(2)} N`
@@ -1044,7 +1045,7 @@ function popupHtml(p){
       <div class="popup-head">
         <span class="tag" style="--c:${cat.color}">${cat.label}</span>
       </div>
-      <div style="padding:0 16px 10px 16px;"><h3>${p.n}</h3></div>
+      <div style="padding:0 16px 10px 16px;"><h3>${p.nome}</h3>${p.desig ? `<div style="font-size:11.5px; color:var(--ink-soft); margin-top:3px;">${p.desig}${p.antigo ? `<br>Nome anterior: ${p.antigo}` : ''}</div>` : ''}</div>
       ${img}
       <dl class="popup-data">
         <div class="row"><dt>Cota (z)</dt><dd>${p.e.toFixed(2)} m</dd></div>
@@ -1064,7 +1065,7 @@ function popupHtml(p){
 POINTS.forEach(p => {
   const marker = L.marker([p.lat, p.lon], { icon: makeIcon(p, false) });
   marker.bindPopup(popupHtml(p), { className:'geoide-popup', maxWidth:320, minWidth:296 });
-  marker.bindTooltip(p.n, { permanent:true, direction:'right', offset:[9,0], className:'pt-label', interactive:false });
+  marker.bindTooltip(p.nome, { permanent:true, direction:'right', offset:[9,0], className:'pt-label', interactive:false });
   marker.on('click', () => {
     if(Measure.isActive()){ marker.closePopup(); Measure.addPoint(marker.getLatLng()); return; }
     selectPoint(p.n, false);
@@ -1251,7 +1252,7 @@ document.getElementById('labelToggle').addEventListener('change', updateLabelsFo
 function matchesFilter(p){
   if(!state.activeCats.has(p.cat)) return false;
   if(state.photoOnly && !p.hasImg) return false;
-  if(state.search && !p.n.toLowerCase().includes(state.search)) return false;
+  if(state.search && !(p.nome + ' ' + p.n).toLowerCase().includes(state.search)) return false;
   return true;
 }
 
@@ -1265,11 +1266,11 @@ function renderLightbox(){
   const cat = CATS[p.cat];
   const utm = (p.mE!=null && p.pN!=null) ? `${p.mE.toFixed(2)} E / ${p.pN.toFixed(2)} N` : '&mdash;';
   document.getElementById('lightboxImg').src = p.img;
-  document.getElementById('lightboxImg').alt = `Fotografia do ponto ${p.n}`;
+  document.getElementById('lightboxImg').alt = `Fotografia do ponto ${p.nome}`;
   const tag = document.getElementById('lightboxTag');
   tag.textContent = cat.label;
   tag.style.background = cat.color;
-  document.getElementById('lightboxName').textContent = p.n;
+  document.getElementById('lightboxName').textContent = p.nome;
   document.getElementById('lightboxElev').textContent = p.e.toFixed(2) + ' m';
   document.getElementById('lightboxUtm').innerHTML = utm;
   document.getElementById('lightboxLatLon').textContent = `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`;
@@ -1316,8 +1317,8 @@ function pointItemHtml(p){
       <span class="dot"></span>
       ${thumb}
       <div class="info">
-        <div class="nm">${p.n}</div>
-        <div class="ct">${cat.label}</div>
+        <div class="nm">${p.nome}</div>
+        <div class="ct">${cat.label}${p.antigo ? ' · ant. ' + p.antigo : ''}</div>
       </div>
       <div class="ele">${p.e.toFixed(1)} m<small>cota</small></div>
     </div>`;
@@ -1519,7 +1520,7 @@ profileChartEl.addEventListener('mousemove', e => {
   let lineInfo = '';
   const pd = PROFILE.find(q => q.n === t.dataset.name);
   if(pd){ const sg = profileLineSegs.find(g => pd.dist >= g.dA && pd.dist <= g.dB); if(sg) lineInfo = ' \u00B7 ' + Linhas.tooltipText(sg.linha); }
-  tooltip.textContent = `${t.dataset.name} \u00B7 ${t.dataset.e} m${lineInfo}`;
+  tooltip.textContent = `${pd ? pd.nome : t.dataset.name} \u00B7 ${t.dataset.e} m${lineInfo}`;
   tooltip.style.display = 'block';
 });
 profileChartEl.addEventListener('mouseleave', () => {

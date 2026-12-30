@@ -26,7 +26,7 @@
   function adjacentes(p){
     const i = PROFILE.indexOf(p);
     if(i < 0) return '';
-    const lin = (q, rot) => '<tr><td class="rot">' + rot + '</td><td><b>' + esc(q.n) + '</b></td><td class="r">' + nf(q.e, 2) + '</td><td class="r">' +
+    const lin = (q, rot) => '<tr><td class="rot">' + rot + '</td><td><b>' + esc(q.nome) + '</b></td><td class="r">' + nf(q.e, 2) + '</td><td class="r">' +
       sgn(q.e - p.e, 2) + '</td><td class="r">' + nf(Math.abs(q.dist - p.dist), 0) + '</td></tr>';
     const linhas = (i > 0 ? lin(PROFILE[i-1], 'Anterior · para o Funchal') : '') +
                    (i < PROFILE.length - 1 ? lin(PROFILE[i+1], 'Seguinte · para ' + esc(SECAO.curto)) : '');
@@ -43,13 +43,14 @@
     const m = /^(\d+)$/.exec(p.n);   // marcas numeradas: o nome e o PK (ex.: 16200 = 16+200)
     const pk = m ? Math.floor(+m[1] / 1000) + '+' + String(+m[1] % 1000).padStart(3, '0') : null;
     const foto = p.hasImg
-      ? '<img src="' + esc(p.img) + '" alt="Fotografia da marca ' + esc(p.n) + '">'
+      ? '<img src="' + esc(p.img) + '" alt="Fotografia da marca ' + esc(p.nome) + '">'
       : '<div class="semfoto">Sem fotografia disponível</div>';
     return '<section class="ficha">' +
       '<header><div class="brand">GEOIDE<small>GEOSYSTEMS, SA</small></div>' +
         '<div class="tr"><b>Ficha de marca</b><br>' + esc(SECAO.titulo) + '</div></header>' +
-      '<div class="head"><h1>' + esc(p.n) + '</h1><div class="tags"><span class="tag">' + esc(cat) + '</span>' +
+      '<div class="head"><h1>' + esc(p.nome) + '</h1><div class="tags"><span class="tag">' + esc(cat) + '</span>' +
         (pk ? '<span class="tag claro">PK ' + pk + '</span>' : '') + '</div></div>' +
+      (p.desig ? '<div class="desig">' + esc(p.desig) + (p.antigo ? ' · Nome anterior: <b>' + esc(p.antigo) + '</b>' : '') + '</div>' : '') +
       '<div class="grid">' +
         '<div class="fotoq"><div class="foto">' + foto + '</div></div>' +
         '<div class="dados">' +
@@ -75,6 +76,7 @@
     '.brand{font-weight:800;letter-spacing:.16em;font-size:12pt}.brand small{display:block;color:#8E8F90;font-weight:600;letter-spacing:.22em;font-size:6.6pt;margin-top:1px}' +
     '.tr{font-size:8.2pt;color:#666;text-align:right;line-height:1.4}.tr b{color:#1d1d1b;font-size:9pt;letter-spacing:.04em;text-transform:uppercase}' +
     '.head{display:flex;align-items:center;justify-content:space-between;margin:7mm 0 5mm}' +
+    '.desig{margin:-3mm 0 4mm;font-size:9.5pt;color:#555}' +
     'h1{font-size:30pt;margin:0;letter-spacing:-.015em;line-height:1}' +
     '.tags{display:flex;gap:6px}.tag{background:#E5AC14;color:#1d1d1b;font-size:8.2pt;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 11px;border-radius:3px}' +
     '.tag.claro{background:#f1ede0;border:1px solid #d9d1b8;font-weight:600}' +
@@ -107,7 +109,7 @@
     if(!pts.length) return;
     const w = window.open('', '_blank');
     if(!w){ alert('O navegador bloqueou a janela da ficha. Permita janelas pop-up para este site.'); return; }
-    const titulo = pts.length === 1 ? 'Ficha ' + pts[0].n : 'Fichas das marcas (' + pts.length + ')';
+    const titulo = pts.length === 1 ? 'Ficha ' + pts[0].nome : 'Fichas das marcas (' + pts.length + ')';
     w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>' + CSS + '</style></head><body>' +
       pts.map((p, k) => fichaHtml(p, k, pts.length)).join('') +
       '<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print()},400)})<\/script></body></html>');
@@ -122,7 +124,7 @@
     if(!p) return;
     const base = location.origin + location.pathname + location.search;
     const corpo = [
-      'Marca: ' + p.n,
+      'Marca: ' + p.nome + (p.antigo ? ' (nome anterior: ' + p.antigo + ')' : ''),
       'Troço: ' + SECAO.titulo,
       'Coordenadas (WGS84): ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6),
       'Mapa: ' + base,
@@ -134,7 +136,7 @@
       'Contacto:'
     ].join('\n');
     location.href = 'mailto:' + encodeURIComponent(CONTACTO_PROBLEMA).replace('%40', '@') +
-      '?subject=' + encodeURIComponent('Marca ' + p.n + ' – comunicação de problema') + '&body=' + encodeURIComponent(corpo);
+      '?subject=' + encodeURIComponent('Marca ' + p.nome + ' – comunicação de problema') + '&body=' + encodeURIComponent(corpo);
   };
 
   // Fichas de todos os pontos visiveis na lista (respeita os filtros), pela ordem do perfil (Funchal -> fim)
