@@ -4,6 +4,8 @@
 //  - "Tamanho" (A-): reduz os textos e controlos (100%, 90%, 80%, 70%); volta a 100% no fim do ciclo.
 (function () {
   var d = document, el = d.documentElement;
+  // Paginas geradas sem acesso.js no <head>: carrega aqui o ecra de entrada
+  if (!window.__acesso) { var ac = d.createElement('script'); ac.src = 'acesso.js'; d.head.appendChild(ac); }
 
   // ---------- Altura real do ecra ----------
   // Em algumas TVs/browsers 100vh e maior do que a area visivel (sobretudo em ecra inteiro) e o
