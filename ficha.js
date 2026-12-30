@@ -40,17 +40,14 @@
     const utm = (p.mE != null && p.pN != null)
       ? '<div class="par"><span>E</span><b>' + nf(p.mE, 2) + ' m</b></div><div class="par"><span>N</span><b>' + nf(p.pN, 2) + ' m</b></div>'
       : '<div class="par"><b>—</b></div>';
-    const m = /^(\d+)$/.exec(p.n);   // marcas numeradas: o nome e o PK (ex.: 16200 = 16+200)
-    const pk = m ? Math.floor(+m[1] / 1000) + '+' + String(+m[1] % 1000).padStart(3, '0') : null;
     const foto = p.hasImg
       ? '<img src="' + esc(p.img) + '" alt="Fotografia da marca ' + esc(p.nome) + '">'
       : '<div class="semfoto">Sem fotografia disponível</div>';
     return '<section class="ficha">' +
       '<header><div class="brand">GEOIDE<small>GEOSYSTEMS, SA</small></div>' +
         '<div class="ent"><div class="tr"><b>Ficha de marca</b><br>' + esc(SECAO.titulo) + '</div><img src="' + esc(new URL('drote-logo.png', location.href).href) + '" alt="DROTE"></div></header>' +
-      '<div class="head"><h1>' + esc(p.nome) + '</h1><div class="tags"><span class="tag">' + esc(cat) + '</span>' +
-        (pk ? '<span class="tag claro">PK ' + pk + '</span>' : '') + '</div></div>' +
-      (p.desig ? '<div class="desig">' + esc(p.desig) + (p.antigo ? ' · Nome anterior: <b>' + esc(p.antigo) + '</b>' : '') + '</div>' : '') +
+      '<div class="head"><h1>' + esc(p.nome) + '</h1><div class="tags"><span class="tag">' + esc(cat) + '</span></div></div>' +
+      (p.desig ? '<div class="desig">' + esc(p.desig) + '</div>' : '') +
       '<div class="grid">' +
         '<div class="fotoq"><div class="foto">' + foto + '</div></div>' +
         '<div class="dados">' +
@@ -71,16 +68,15 @@
 
   const CSS = '@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     'body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#1d1d1b;font-size:10pt;line-height:1.35}' +
-    '.ficha{width:210mm;height:296.5mm;padding:12mm 15mm 0;position:relative;page-break-after:always;overflow:hidden}.ficha:last-child{page-break-after:auto}' +
+    '.ficha{width:210mm;height:296.5mm;padding:9mm 15mm 0;position:relative;page-break-after:always;overflow:hidden}.ficha:last-child{page-break-after:auto}' +
     'header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.4px solid #E5AC14;padding-bottom:5px}' +
-    '.ent{display:flex;align-items:flex-end;gap:4mm}.ent img{height:13mm;width:auto;display:block}' +
+    '.ent{display:flex;align-items:flex-end;gap:4mm}.ent img{height:11.5mm;width:auto;display:block}' +
     '.brand{font-weight:800;letter-spacing:.16em;font-size:12pt}.brand small{display:block;color:#8E8F90;font-weight:600;letter-spacing:.22em;font-size:6.6pt;margin-top:1px}' +
     '.tr{font-size:8.2pt;color:#666;text-align:right;line-height:1.4}.tr b{color:#1d1d1b;font-size:9pt;letter-spacing:.04em;text-transform:uppercase}' +
-    '.head{display:flex;align-items:center;justify-content:space-between;margin:7mm 0 5mm}' +
+    '.head{display:flex;align-items:center;justify-content:space-between;margin:5.5mm 0 5mm}' +
     '.desig{margin:-3mm 0 4mm;font-size:9.5pt;color:#555}' +
     'h1{font-size:30pt;margin:0;letter-spacing:-.015em;line-height:1}' +
     '.tags{display:flex;gap:6px}.tag{background:#E5AC14;color:#1d1d1b;font-size:8.2pt;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 11px;border-radius:3px}' +
-    '.tag.claro{background:#f1ede0;border:1px solid #d9d1b8;font-weight:600}' +
     '.grid{display:grid;grid-template-columns:97mm 1fr;gap:8mm}' +
     '.foto{width:97mm;height:129.5mm;border:1px solid #cfc8b6;background:#f6f4ef;display:flex;align-items:center;justify-content:center;overflow:hidden}' +
     '.foto img{width:100%;height:100%;object-fit:contain;display:block}.semfoto{color:#8E8F90;font-size:10pt}' +
