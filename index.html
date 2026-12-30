@@ -150,8 +150,6 @@
   .cat-chip.off{opacity:.4;}
   .cat-chip.off .dot{box-shadow:none;}
 
-  .photo-toggle{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:12.5px; color:var(--ink-soft); cursor:pointer;}
-  .photo-toggle input{accent-color:var(--gold-dark); width:14px; height:14px;}
 
   .list-count{font-size:11px; color:var(--ink-soft); padding:0 2px 8px 2px; display:flex; justify-content:space-between; align-items:baseline;}
   .list-count b{color:var(--ink); font-weight:600;}
@@ -650,7 +648,6 @@
     <nav class="troco-switch" id="trocoSwitch" aria-label="Escolher troço"></nav>
     <div class="topbar-stats">
       <div class="stat"><b id="statTotal">95</b><span>Pontos</span></div>
-      <div class="stat"><b id="statPhotos">86</b><span>Com foto</span></div>
       <div class="stat"><b id="statKm">39,45</b><span>km</span></div>
     </div>
     <a class="nav-link" id="progressLink" href="progresso.html" style="margin-left:16px; font-size:12.5px; font-weight:600; color:var(--ink); text-decoration:none; border:1px solid var(--line-strong); border-radius:8px; padding:8px 14px; white-space:nowrap;">Progresso do nivelamento &rarr;</a>
@@ -673,10 +670,6 @@
       <div class="sidebar-section">
         <div class="legend-title">Categorias</div>
         <div class="cat-list" id="catList"></div>
-        <label class="photo-toggle">
-          <input type="checkbox" id="photoOnly">
-          Mostrar apenas pontos com fotografia
-        </label>
       </div>
 
       <div class="sidebar-section grow">
@@ -913,7 +906,6 @@ POINTS.forEach(p => { p.cat = categorize(p.n); p.hasImg = !!p.img; });
 const state = {
   search: '',
   activeCats: new Set(Object.keys(CATS)),
-  photoOnly: false,
   viewMode: 'all',
   selected: null
 };
@@ -1268,7 +1260,6 @@ document.getElementById('labelToggle').addEventListener('change', updateLabelsFo
 // ---------------- Filtering ----------------
 function matchesFilter(p){
   if(!state.activeCats.has(p.cat)) return false;
-  if(state.photoOnly && !p.hasImg) return false;
   if(state.search && !(p.nome + ' ' + p.n).toLowerCase().includes(state.search)) return false;
   return true;
 }
@@ -1416,10 +1407,6 @@ catListEl.querySelectorAll('.cat-chip').forEach(el => {
   });
 });
 
-document.getElementById('photoOnly').addEventListener('change', e => {
-  state.photoOnly = e.target.checked;
-  refreshAll();
-});
 
 document.getElementById('search').addEventListener('input', e => {
   state.search = e.target.value.trim().toLowerCase();
@@ -1429,7 +1416,6 @@ document.getElementById('search').addEventListener('input', e => {
 document.getElementById('fichasBtn').addEventListener('click', () => fichasVisiveis());
 document.getElementById('resetFilters').addEventListener('click', () => {
   state.search = ''; document.getElementById('search').value = '';
-  state.photoOnly = false; document.getElementById('photoOnly').checked = false;
   state.activeCats = new Set(Object.keys(CATS));
   catListEl.querySelectorAll('.cat-chip').forEach(el => el.classList.remove('off'));
   refreshAll();
@@ -2504,7 +2490,6 @@ const ProgressPlayer = (function(){
 
 // ---------------- Init ----------------
 document.getElementById('statTotal').textContent = POINTS.length;
-document.getElementById('statPhotos').textContent = POINTS.filter(p=>p.hasImg).length;
 refreshAll();
 </script>
 <script src="fullscreen.js"></script>
