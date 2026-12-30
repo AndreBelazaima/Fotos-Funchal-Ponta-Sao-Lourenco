@@ -798,8 +798,8 @@
          <h4>Perfil longitudinal</h4>
          <div class="profile-stats">
            <span>Extensão <b id="pfExt">39,45 km</b></span>
-           <span>Cota mín. <b id="pfMin">&mdash;</b></span>
-           <span>Cota máx. <b id="pfMax">&mdash;</b></span>
+           <span>Cotas (não ajustadas): mín. <b id="pfMin">&mdash;</b></span>
+           <span>máx. <b id="pfMax">&mdash;</b></span>
          </div>
          <button class="zoom-reset-btn" id="pfZoomReset" type="button" title="Repor vista completa do perfil">&#8634; Repor zoom</button>
          <div class="profile-toggle" id="profileToggle" aria-label="Expandir/colapsar perfil">
@@ -867,6 +867,7 @@ document.write('<script src="' + SECAO.mapdata + '"><\/script>');
 if(SECAO.derivacoes) document.write('<script src="' + SECAO.derivacoes + '"><\/script>');
 </script>
 <script src="nomes.js"></script>
+<script src="cotas.js"></script>
 <script src="qrcode-generator.js"></script>
 <script>
 const CATS = {
@@ -1048,7 +1049,7 @@ function popupHtml(p){
       <div style="padding:0 16px 10px 16px;"><h3>${p.nome}</h3>${p.desig ? `<div style="font-size:11.5px; color:var(--ink-soft); margin-top:3px;">${p.desig}${p.antigo ? `<br>Nome anterior: ${p.antigo}` : ''}</div>` : ''}</div>
       ${img}
       <dl class="popup-data">
-        <div class="row"><dt>Cota (z)</dt><dd>${p.e.toFixed(2)} m</dd></div>
+        <div class="row"><dt>Cota (z)</dt><dd>${p.e.toFixed(2)} m<small style="font-weight:400; opacity:.75"> ${p.cotaNota}</small></dd></div>
         <div class="row"><dt>Coord. UTM 28N</dt><dd>${utm}</dd></div>
         <div class="row"><dt>Lat / Lon</dt><dd>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</dd></div>
       </dl>
@@ -1128,7 +1129,7 @@ function ls15PopupHtml(p){
       <div style="padding:0 16px 10px 16px;"><h3>${p.ponto || '&mdash;'}</h3></div>
       <dl class="popup-data">
         <div class="row"><dt>Linha</dt><dd>${p.linha || '&mdash;'}</dd></div>
-        <div class="row"><dt>Cota (z)</dt><dd>${p.elev != null ? p.elev.toFixed(2) + ' m' : '&mdash;'}</dd></div>
+        <div class="row"><dt>Cota (z)</dt><dd>${(q => q ? q.e.toFixed(2) + ' m ' + q.cotaNota : '&mdash;')(POINTS.find(q => q.n === String(p.ponto || '').replace(/ /g, '')))}</dd></div>
         <div class="row"><dt>Lat / Lon</dt><dd>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</dd></div>
         <div class="row"><dt>Registado em</dt><dd>${dataFmt}${ls15AgeText() ? ' (' + ls15AgeText() + ')' : ''}</dd></div>
       </dl>
@@ -1271,7 +1272,7 @@ function renderLightbox(){
   tag.textContent = cat.label;
   tag.style.background = cat.color;
   document.getElementById('lightboxName').textContent = p.nome;
-  document.getElementById('lightboxElev').textContent = p.e.toFixed(2) + ' m';
+  document.getElementById('lightboxElev').textContent = p.e.toFixed(2) + ' m ' + p.cotaNota;
   document.getElementById('lightboxUtm').innerHTML = utm;
   document.getElementById('lightboxLatLon').textContent = `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`;
   document.getElementById('lightboxCount').textContent = `${lightboxIndex+1} de ${lightboxList.length} fotos`;
@@ -1320,7 +1321,7 @@ function pointItemHtml(p){
         <div class="nm">${p.nome}</div>
         <div class="ct">${cat.label}${p.antigo ? ' · ant. ' + p.antigo : ''}</div>
       </div>
-      <div class="ele">${p.e.toFixed(1)} m<small>cota</small></div>
+      <div class="ele">${p.e.toFixed(1)} m<small>${p.cotaNota || 'cota'}</small></div>
     </div>`;
 }
 
@@ -1520,7 +1521,7 @@ profileChartEl.addEventListener('mousemove', e => {
   let lineInfo = '';
   const pd = PROFILE.find(q => q.n === t.dataset.name);
   if(pd){ const sg = profileLineSegs.find(g => pd.dist >= g.dA && pd.dist <= g.dB); if(sg) lineInfo = ' \u00B7 ' + Linhas.tooltipText(sg.linha); }
-  tooltip.textContent = `${pd ? pd.nome : t.dataset.name} \u00B7 ${t.dataset.e} m${lineInfo}`;
+  tooltip.textContent = `${pd ? pd.nome : t.dataset.name} \u00B7 ${t.dataset.e} m${pd && pd.cotaNota ? ' ' + pd.cotaNota : ''}${lineInfo}`;
   tooltip.style.display = 'block';
 });
 profileChartEl.addEventListener('mouseleave', () => {

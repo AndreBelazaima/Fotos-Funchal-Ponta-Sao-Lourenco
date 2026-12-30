@@ -11,7 +11,7 @@ const MAX_MAPAS = 9000;
 
 const PRECACHE = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'mapdata.js', 'mapdata_rb.js', 'nomes.js', 'derivacoes.js', 'linhas_mapa.js', 'linhas_mapa_rb.js', 'resumo.js',
+  'mapdata.js', 'mapdata_rb.js', 'nomes.js', 'cotas.js', 'derivacoes.js', 'linhas_mapa.js', 'linhas_mapa_rb.js', 'resumo.js',
   'qrcode-generator.js', 'fullscreen.js', 'visaogeral.js', 'ficha.js', 'perto.js', 'offline.js',
   'progresso.html', 'progresso_rb.html'
 ];

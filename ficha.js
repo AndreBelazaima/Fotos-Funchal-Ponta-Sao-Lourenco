@@ -31,7 +31,7 @@
     const linhas = (i > 0 ? lin(PROFILE[i-1], 'Anterior · para o Funchal') : '') +
                    (i < PROFILE.length - 1 ? lin(PROFILE[i+1], 'Seguinte · para ' + esc(SECAO.curto)) : '');
     if(!linhas) return '';
-    return '<div class="sec">Marcas adjacentes no traçado</div><table><thead><tr><th></th><th>Ponto</th><th class="r">Cota (m)</th>' +
+    return '<div class="sec">Marcas adjacentes no traçado</div><table><thead><tr><th></th><th>Ponto</th><th class="r">Cota (m)*</th>' +
       '<th class="r">Desnível (m)</th><th class="r">Distância (m)</th></tr></thead><tbody>' + linhas + '</tbody></table>';
   }
 
@@ -54,7 +54,7 @@
       '<div class="grid">' +
         '<div class="fotoq"><div class="foto">' + foto + '</div></div>' +
         '<div class="dados">' +
-          '<div class="cota"><span>Cota (z)</span><b>' + nf(p.e, 2) + '<small> m</small></b></div>' +
+          '<div class="cota"><span>Cota (z)</span><b>' + nf(p.e, 2) + '<small> m</small></b>' + (p.cotaNota ? '<em>' + esc(p.cotaNota) + '</em>' : '') + '</div>' +
           '<div class="bloco"><span class="rot">Coordenadas UTM 28N</span>' + utm + '</div>' +
           '<div class="bloco"><span class="rot">Latitude / Longitude (WGS84)</span>' +
             '<div class="par"><span>φ</span><b>' + p.lat.toFixed(6) + '°</b></div>' +
@@ -63,7 +63,7 @@
       '</div>' +
       '<div class="mapas">' + mapa(p, 350, 'Pormenor', 100, '100 m') + mapa(p, 3500, 'Enquadramento', 1000, '1 km') + '</div>' +
       adjacentes(p) +
-      '<div class="nota">Altimetria ligada à marca IH BH 42/11 (cota 3,990 m). Coordenadas WGS84 / UTM 28N. Imagens de satélite: Esri World Imagery.</div>' +
+      '<div class="nota">* Cotas provisórias (não ajustadas), niveladas a partir da marca IH BH 42/11 (cota 3,990 m). Coordenadas WGS84 / UTM 28N. Imagens de satélite: Esri World Imagery.</div>' +
       '<footer><span>Geoide Geosystems, SA · ' + esc(SECAO.doc) + '</span><span>Ficha de ' + new Date().toLocaleDateString('pt-PT') +
         (n > 1 ? ' · ' + (k + 1) + ' de ' + n : '') + '</span></footer>' +
     '</section>';
@@ -86,6 +86,7 @@
     '.dados{display:flex;flex-direction:column;gap:4mm}' +
     '.cota{background:#faf8f2;border:1px solid #e6e1d6;border-left:4px solid #E5AC14;padding:3mm 4mm}' +
     '.cota span,.rot{display:block;font-size:7.2pt;color:#6b6b6b;text-transform:uppercase;letter-spacing:.07em}' +
+    '.cota em{display:block;font-style:normal;font-weight:700;font-size:9.5pt;color:#9a6b00;margin-top:1mm}' +
     '.cota b{font-size:26pt;line-height:1.1;letter-spacing:-.01em}.cota small{font-size:12pt;font-weight:600;color:#555}' +
     '.bloco{border-bottom:1px solid #e6e1d6;padding-bottom:3mm}.par{display:flex;gap:7px;align-items:baseline;margin-top:2px}' +
     '.par span{width:12px;color:#8E8F90;font-size:9pt;font-weight:600}.par b{font-size:10.5pt;font-variant-numeric:tabular-nums}' +
